@@ -1,0 +1,6 @@
+{
+  "name": "Takwira TN",
+  "description": "Plateforme tunisienne de réservation de terrains de football et d'organisation de matchs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

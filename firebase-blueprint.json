@@ -1,0 +1,583 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil utilisateur Takwira TN (Joueur ou Propriétaire de terrain).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["player", "owner"]
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "favoritePosition": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Field": {
+      "title": "Field",
+      "description": "Terrain de football réservable en Tunisie.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "photos": {
+          "type": "array",
+          "description": "Liste bornée d'URLs de photos du terrain (max 6)."
+        },
+        "pricePerHour": {
+          "type": "number"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["5v5", "6v6", "7v7", "11v11"]
+        },
+        "surfaceType": {
+          "type": "string",
+          "enum": ["Gazon synthétique", "Gazon naturel"]
+        },
+        "maxPlayers": {
+          "type": "integer"
+        },
+        "facilities": {
+          "type": "array",
+          "description": "Équipements disponibles (max 10)."
+        },
+        "openingHours": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "weeklyAvailability": {
+          "type": "array",
+          "description": "Jours d'ouverture (max 7)."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "ownerPhone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "integer"
+        },
+        "isAvailable": {
+          "type": "boolean"
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address",
+        "city",
+        "photos",
+        "pricePerHour",
+        "format",
+        "surfaceType",
+        "maxPlayers",
+        "facilities",
+        "openingHours",
+        "weeklyAvailability",
+        "description",
+        "ownerId",
+        "ownerName",
+        "rating",
+        "reviewCount",
+        "isAvailable",
+        "isDemoData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Réservation d'un créneau horaire sur un terrain.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fieldId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fieldName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "fieldCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "timeSlot": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5
+        },
+        "durationHours": {
+          "type": "integer"
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled", "rejected", "completed"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "slotKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "fieldId",
+        "fieldName",
+        "fieldCity",
+        "userId",
+        "userName",
+        "ownerId",
+        "date",
+        "timeSlot",
+        "durationHours",
+        "totalPrice",
+        "status",
+        "slotKey",
+        "isDemoData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingLock": {
+      "title": "BookingLock",
+      "description": "Verrou atomique de créneau empêchant les doubles réservations.",
+      "type": "object",
+      "properties": {
+        "slotKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reservationId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fieldId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "timeSlot": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slotKey", "reservationId", "fieldId", "userId", "ownerId", "date", "timeSlot", "createdAt"]
+    },
+    "FootballMatch": {
+      "title": "FootballMatch",
+      "description": "Match de football organisé par un joueur sur un terrain Takwira TN.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "fieldId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fieldName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "fieldCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "timeSlot": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5
+        },
+        "maxPlayers": {
+          "type": "integer"
+        },
+        "currentPlayersCount": {
+          "type": "integer"
+        },
+        "pricePerPlayer": {
+          "type": "number"
+        },
+        "skillLevel": {
+          "type": "string",
+          "enum": ["Tous niveaux", "Débutant", "Intermédiaire", "Confirmé"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "full", "cancelled", "completed"]
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "fieldId",
+        "fieldName",
+        "fieldCity",
+        "creatorId",
+        "creatorName",
+        "date",
+        "timeSlot",
+        "maxPlayers",
+        "currentPlayersCount",
+        "pricePerPlayer",
+        "skillLevel",
+        "description",
+        "status",
+        "isDemoData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchParticipant": {
+      "title": "MatchParticipant",
+      "description": "Inscription d'un joueur à un match Takwira TN.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "position": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "matchId", "userId", "userName", "joinedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Notification utilisateur liée aux réservations ou aux matchs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "type": {
+          "type": "string",
+          "enum": ["reservation", "match", "system"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "title", "message", "type", "read", "createdAt"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Métadonnée d'initialisation unique de la base de démonstration.",
+      "type": "object",
+      "properties": {
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seededBy", "count", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profils utilisateurs privés (PII protégée, lecture/écriture propriétaire uniquement)."
+    },
+    "/fields/{fieldId}": {
+      "schema": { "$ref": "#/entities/Field" },
+      "description": "Terrains de football publics consultables, gérés par leurs propriétaires."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Réservations de créneaux consultables par le joueur ou le propriétaire du terrain."
+    },
+    "/bookingLocks/{slotKey}": {
+      "schema": { "$ref": "#/entities/BookingLock" },
+      "description": "Verrous de créneaux pour empêcher les doubles réservations sur un même terrain/date/heure."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/FootballMatch" },
+      "description": "Matchs publics ouverts aux joueurs."
+    },
+    "/matchParticipants/{participantId}": {
+      "schema": { "$ref": "#/entities/MatchParticipant" },
+      "description": "Participants inscrits aux matchs (ID déterministe matchId_userId)."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Notifications personnelles de chaque utilisateur."
+    },
+    "/seedMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/SeedMeta" },
+      "description": "Marqueur d'initialisation des données de démonstration."
+    }
+  }
+}

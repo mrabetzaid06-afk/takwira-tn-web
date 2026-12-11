@@ -1,0 +1,441 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(t) {
+      return t is string && t.size() == 5 && t.matches('^\\d{2}:\\d{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'photoURL',
+          'role', 'city', 'favoritePosition', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['player', 'owner']
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 60))
+        && (!('favoritePosition' in data) || (data.favoritePosition is string && data.favoritePosition.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidField(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'address', 'city', 'photos', 'pricePerHour', 'format',
+          'surfaceType', 'maxPlayers', 'facilities', 'openingHours',
+          'weeklyAvailability', 'description', 'ownerId', 'ownerName',
+          'rating', 'reviewCount', 'isAvailable', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'address', 'city', 'lat', 'lng', 'photos', 'pricePerHour',
+          'format', 'surfaceType', 'maxPlayers', 'facilities', 'openingHours',
+          'weeklyAvailability', 'description', 'ownerId', 'ownerName', 'ownerPhone',
+          'rating', 'reviewCount', 'isAvailable', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 100
+        && data.address is string && data.address.size() >= 4 && data.address.size() <= 200
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && data.photos is list && data.photos.size() >= 1 && data.photos.size() <= 6
+        && data.photos[0] is string && data.photos[0].size() <= 500
+        && data.pricePerHour is number && data.pricePerHour >= 10 && data.pricePerHour <= 2000
+        && data.format in ['5v5', '6v6', '7v7', '11v11']
+        && data.surfaceType in ['Gazon synthétique', 'Gazon naturel']
+        && data.maxPlayers is int && data.maxPlayers >= 6 && data.maxPlayers <= 30
+        && data.facilities is list && data.facilities.size() <= 10
+        && (data.facilities.size() == 0 || (data.facilities[0] is string && data.facilities[0].size() <= 50))
+        && data.openingHours is string && data.openingHours.size() >= 5 && data.openingHours.size() <= 40
+        && data.weeklyAvailability is list && data.weeklyAvailability.size() >= 1 && data.weeklyAvailability.size() <= 7
+        && data.weeklyAvailability[0] is string && data.weeklyAvailability[0].size() <= 20
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1200
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 80
+        && (!('ownerPhone' in data) || (data.ownerPhone is string && data.ownerPhone.size() <= 24))
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviewCount is int && data.reviewCount >= 0
+        && data.isAvailable is bool
+        && data.isDemoData is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'id', 'fieldId', 'fieldName', 'fieldCity', 'userId', 'userName',
+          'ownerId', 'date', 'timeSlot', 'durationHours', 'totalPrice',
+          'status', 'slotKey', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'fieldId', 'fieldName', 'fieldCity', 'userId', 'userName',
+          'ownerId', 'date', 'timeSlot', 'durationHours', 'totalPrice',
+          'status', 'notes', 'slotKey', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.fieldId)
+        && data.fieldName is string && data.fieldName.size() >= 2 && data.fieldName.size() <= 100
+        && data.fieldCity is string && data.fieldCity.size() >= 2 && data.fieldCity.size() <= 60
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 2 && data.userName.size() <= 80
+        && isValidId(data.ownerId)
+        && isValidDateStr(data.date)
+        && isValidTimeStr(data.timeSlot)
+        && data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 4
+        && data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 10000
+        && data.status in ['pending', 'confirmed', 'cancelled', 'rejected', 'completed']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && isValidId(data.slotKey) && data.slotKey.size() >= 6 && data.slotKey.size() <= 160
+        && data.isDemoData is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookingLock(data) {
+      return data.keys().hasAll([
+          'slotKey', 'reservationId', 'fieldId', 'userId', 'ownerId', 'date', 'timeSlot', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'slotKey', 'reservationId', 'fieldId', 'userId', 'ownerId', 'date', 'timeSlot', 'createdAt'
+        ])
+        && isValidId(data.slotKey)
+        && isValidId(data.reservationId)
+        && isValidId(data.fieldId)
+        && isValidId(data.userId)
+        && isValidId(data.ownerId)
+        && isValidDateStr(data.date)
+        && isValidTimeStr(data.timeSlot)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFootballMatch(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'fieldId', 'fieldName', 'fieldCity', 'creatorId',
+          'creatorName', 'date', 'timeSlot', 'maxPlayers', 'currentPlayersCount',
+          'pricePerPlayer', 'skillLevel', 'description', 'status', 'isDemoData',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'fieldId', 'fieldName', 'fieldCity', 'creatorId',
+          'creatorName', 'date', 'timeSlot', 'maxPlayers', 'currentPlayersCount',
+          'pricePerPlayer', 'skillLevel', 'description', 'status', 'isDemoData',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && isValidId(data.fieldId)
+        && data.fieldName is string && data.fieldName.size() >= 2 && data.fieldName.size() <= 100
+        && data.fieldCity is string && data.fieldCity.size() >= 2 && data.fieldCity.size() <= 60
+        && isValidId(data.creatorId)
+        && data.creatorName is string && data.creatorName.size() >= 2 && data.creatorName.size() <= 80
+        && isValidDateStr(data.date)
+        && isValidTimeStr(data.timeSlot)
+        && data.maxPlayers is int && data.maxPlayers >= 4 && data.maxPlayers <= 30
+        && data.currentPlayersCount is int && data.currentPlayersCount >= 0 && data.currentPlayersCount <= data.maxPlayers
+        && data.pricePerPlayer is number && data.pricePerPlayer >= 0 && data.pricePerPlayer <= 500
+        && data.skillLevel in ['Tous niveaux', 'Débutant', 'Intermédiaire', 'Confirmé']
+        && data.description is string && data.description.size() <= 600
+        && data.status in ['open', 'full', 'cancelled', 'completed']
+        && data.isDemoData is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchParticipant(data) {
+      return data.keys().hasAll(['id', 'matchId', 'userId', 'userName', 'joinedAt'])
+        && data.keys().hasOnly(['id', 'matchId', 'userId', 'userName', 'position', 'joinedAt'])
+        && isValidId(data.id)
+        && isValidId(data.matchId)
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 2 && data.userName.size() <= 80
+        && (!('position' in data) || (data.position is string && data.position.size() <= 40))
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidAppNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'message', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'message', 'type', 'read', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 300
+        && data.type in ['reservation', 'match', 'system']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSeedMeta(data) {
+      return data.keys().hasAll(['seededBy', 'count', 'seededAt'])
+        && data.keys().hasOnly(['seededBy', 'count', 'seededAt'])
+        && isValidId(data.seededBy)
+        && data.count is int && data.count >= 1 && data.count <= 50
+        && data.seededAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (Strict PII Isolation - no list allowed)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'phone', 'photoURL', 'role', 'city', 'favoritePosition', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Fields (Public catalog, owner-controlled mutations)
+    match /fields/{fieldId} {
+      allow get: if isValidId(fieldId);
+      allow list: if resource.data.isAvailable in [true, false];
+      allow create: if isValidId(fieldId)
+        && isVerifiedUser()
+        && isValidField(incoming())
+        && incoming().id == fieldId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(fieldId)
+        && isVerifiedUser()
+        && isValidField(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'address', 'city', 'lat', 'lng', 'photos', 'pricePerHour',
+          'format', 'surfaceType', 'maxPlayers', 'facilities', 'openingHours',
+          'weeklyAvailability', 'description', 'ownerName', 'ownerPhone',
+          'isAvailable', 'updatedAt'
+        ]);
+      allow delete: if isValidId(fieldId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Reservations (Scoped to player or field owner, atomic lock check, terminal status locking)
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId)
+        && isSignedIn()
+        && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && incoming().id == reservationId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/fields/$(incoming().fieldId))
+        && get(/databases/$(database)/documents/fields/$(incoming().fieldId)).data.ownerId == incoming().ownerId
+        && existsAfter(/databases/$(database)/documents/bookingLocks/$(incoming().slotKey));
+      allow update: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && existing().status in ['pending', 'confirmed']
+        && incoming().id == existing().id
+        && incoming().fieldId == existing().fieldId
+        && incoming().userId == existing().userId
+        && incoming().ownerId == existing().ownerId
+        && incoming().slotKey == existing().slotKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          // Action: Player cancels their own pending or confirmed reservation
+          (existing().userId == request.auth.uid && incoming().status == 'cancelled')
+          ||
+          // Action: Field owner accepts or rejects a pending reservation
+          (existing().ownerId == request.auth.uid && existing().status == 'pending' && incoming().status in ['confirmed', 'rejected'])
+          ||
+          // Action: Field owner marks a confirmed reservation as completed
+          (existing().ownerId == request.auth.uid && existing().status == 'confirmed' && incoming().status == 'completed')
+        );
+      allow delete: if false;
+    }
+
+    // 4. Booking Locks (Prevents double booking per field+date+timeSlot)
+    match /bookingLocks/{slotKey} {
+      allow get: if isValidId(slotKey) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.fieldId is string;
+      allow create: if isValidId(slotKey)
+        && isVerifiedUser()
+        && isValidBookingLock(incoming())
+        && incoming().slotKey == slotKey
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/fields/$(incoming().fieldId))
+        && existsAfter(/databases/$(database)/documents/reservations/$(incoming().reservationId));
+      allow update: if false;
+      allow delete: if isValidId(slotKey)
+        && isVerifiedUser()
+        && (existing().userId == request.auth.uid || existing().ownerId == request.auth.uid);
+    }
+
+    // 5. Matches (Publicly browsable, creator edits details, participants atomically adjust count)
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId);
+      allow list: if resource.data.status in ['open', 'full', 'cancelled', 'completed'];
+      allow create: if isValidId(matchId)
+        && isVerifiedUser()
+        && isValidFootballMatch(incoming())
+        && incoming().id == matchId
+        && incoming().creatorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/fields/$(incoming().fieldId));
+      allow update: if isValidId(matchId)
+        && isVerifiedUser()
+        && isValidFootballMatch(incoming())
+        && existing().status in ['open', 'full']
+        && incoming().id == existing().id
+        && incoming().fieldId == existing().fieldId
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Creator updates match details or status
+          (existing().creatorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'date', 'timeSlot', 'maxPlayers', 'pricePerPlayer',
+              'skillLevel', 'description', 'status', 'updatedAt'
+            ]))
+          ||
+          // Action: Player joins or leaves match (atomic participant doc sync)
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentPlayersCount', 'status', 'updatedAt'
+            ])
+            && incoming().status in ['open', 'full']
+            && (
+              (incoming().currentPlayersCount == existing().currentPlayersCount + 1
+                && !exists(/databases/$(database)/documents/matchParticipants/$(matchId + '_' + request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/matchParticipants/$(matchId + '_' + request.auth.uid)))
+              ||
+              (incoming().currentPlayersCount == existing().currentPlayersCount - 1
+                && exists(/databases/$(database)/documents/matchParticipants/$(matchId + '_' + request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/matchParticipants/$(matchId + '_' + request.auth.uid)))
+            ))
+        );
+      allow delete: if isValidId(matchId)
+        && isVerifiedUser()
+        && existing().creatorId == request.auth.uid;
+    }
+
+    // 6. Match Participants (Deterministic ID: matchId_userId)
+    match /matchParticipants/{participantId} {
+      allow get: if isValidId(participantId) && isSignedIn();
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.matchId is string);
+      allow create: if isValidId(participantId)
+        && isVerifiedUser()
+        && isValidMatchParticipant(incoming())
+        && incoming().id == participantId
+        && incoming().userId == request.auth.uid
+        && participantId == incoming().matchId + '_' + request.auth.uid
+        && incoming().joinedAt == request.time
+        && exists(/databases/$(database)/documents/matches/$(incoming().matchId));
+      allow update: if false;
+      allow delete: if isValidId(participantId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid;
+    }
+
+    // 7. Notifications (Strictly scoped to recipient userId)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidAppNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().createdAt == request.time
+        && (incoming().userId == request.auth.uid || incoming().type in ['reservation', 'match']);
+      allow update: if isValidId(notificationId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid
+        && isValidAppNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notificationId)
+        && isVerifiedUser()
+        && existing().userId == request.auth.uid;
+    }
+
+    // 8. Seed Metadata (One-time demo seed guard)
+    match /seedMeta/{metaId} {
+      allow get: if isValidId(metaId);
+      allow list: if false;
+      allow create: if isValidId(metaId)
+        && isVerifiedUser()
+        && isValidSeedMeta(incoming())
+        && incoming().seededBy == request.auth.uid
+        && incoming().seededAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
